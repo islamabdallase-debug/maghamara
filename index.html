@@ -420,12 +420,18 @@ input[type=search]::-webkit-search-cancel-button{cursor:pointer}
 .pdots{display:flex;justify-content:center;gap:16px;margin:12px 0 6px;direction:ltr}
 .pdots i{width:22px;height:22px;border-radius:50%;border:3px solid var(--border-strong);display:block}
 .pdots i.on{background:var(--primary);border-color:var(--primary)}
-.pslots i{width:64px;height:64px;border-radius:18px;font-size:40px;display:grid;place-items:center}
+.pslots i{width:64px;height:64px;border-radius:18px;font-size:40px;font-weight:700;display:grid;place-items:center;font-style:normal}
 .pslots i.on{background:var(--primary-soft)}
 .picpad{grid-template-columns:repeat(3,92px)}
 .picpad button{width:92px;height:92px;font-size:52px}
-.picseq{display:inline-flex;gap:4px;font-size:26px;vertical-align:middle}
-.picseq.big{font-size:34px;gap:6px}
+.picseq{display:inline-flex;gap:8px;vertical-align:middle}
+.picseq .pq{display:inline-flex;flex-direction:column;align-items:center;line-height:1.1}
+.picseq .pq b{font-size:26px}
+.picseq .pq small{font-size:16px}
+.picseq.big .pq b{font-size:34px}
+.picpad button{flex-direction:column;gap:0}
+.picpad .kn{font-size:38px;font-weight:700;line-height:1}
+.picpad .ke{font-size:22px;line-height:1}
 .keypad{display:grid;grid-template-columns:repeat(3,72px);gap:14px;justify-content:center;margin:14px auto 6px;direction:ltr}
 .keypad button{width:72px;height:72px;border-radius:20px;border:2px solid var(--border-strong);background:var(--surface);font-size:30px;font-weight:700;display:grid;place-items:center}
 .keypad button:active{transform:scale(.95);background:var(--primary-soft)}
@@ -658,11 +664,11 @@ var GAMES=[
 var AVATARS=[{a:'🦁',c:0},{a:'🐢',c:0},{a:'🦉',c:0},{a:'🐬',c:0},{a:'🐯',c:0},{a:'🐻',c:0},{a:'🐰',c:0},{a:'🐸',c:0},{a:'🐧',c:0},{a:'🐨',c:0},{a:'🐵',c:0},{a:'🦒',c:0},{a:'🐘',c:0},{a:'🐞',c:0},{a:'🦋',c:0},{a:'🐝',c:0},{a:'🐙',c:0},{a:'🦀',c:0},{a:'🐎',c:0},{a:'🦜',c:0},{a:'🦊',c:5},{a:'🐼',c:10},{a:'🐳',c:15},{a:'🐪',c:20},{a:'🦅',c:25},{a:'🦄',c:30},{a:'🦖',c:40},{a:'🚀',c:50},{a:'🦸',c:60},{a:'👑',c:80}];
 var PICS=[['🍎','تُفَّاحَة'],['🐱','قِطَّة'],['⭐','نَجْمَة'],['🚗','سَيَّارَة'],['🌙','قَمَر'],['🐟','سَمَكَة'],['🎈','بَالُون'],['🌳','شَجَرَة'],['⚽','كُرَة']];
 function picsOf(v){v=String(v||'');if(!/^[1-9]+$/.test(v))return null;return v.split('').map(function(d){return PICS[+d-1][0];});}
-function picsHTML(v,cls){var p=picsOf(v);if(!p)return '<b dir="ltr" class="pin">'+esc(v)+'</b>';return '<span class="picseq'+(cls?' '+cls:'')+'" dir="ltr" aria-label="'+esc(v.split('').map(function(d){return PICS[+d-1][1];}).join(' ثم '))+'">'+p.map(function(e){return '<span>'+emo(e)+'</span>';}).join('')+'</span>';}
-function picsText(v){var p=picsOf(v);return p?p.join(' '):v;}
-function picPadHTML(n,label){return '<div class="pdots pslots" id="pd" aria-live="polite" aria-label="الصور المختارة">'+Array(n+1).join('<i></i>')+'</div><div class="keypad picpad" role="group" aria-label="'+label+'">'+PICS.map(function(x,i){return '<button data-k="'+(i+1)+'" aria-label="'+x[1]+'">'+emo(x[0])+'</button>';}).join('')+'<span></span><button data-k="del" aria-label="امسح آخر صورة">⌫</button><span></span></div>';}
+function picsHTML(v,cls){var p=picsOf(v);if(!p)return '<b dir="ltr" class="pin">'+esc(v)+'</b>';return '<span class="picseq'+(cls?' '+cls:'')+'" dir="ltr" aria-label="'+esc(v)+'">'+v.split('').map(function(d,i){return '<span class="pq"><b class="pin">'+d+'</b><small>'+emo(p[i])+'</small></span>';}).join('')+'</span>';}
+function picsText(v){return String(v||'');}
+function picPadHTML(n,label){return '<div class="pdots pslots" id="pd" aria-live="polite" aria-label="الصور المختارة">'+Array(n+1).join('<i></i>')+'</div><div class="keypad picpad" role="group" aria-label="'+label+'">'+PICS.map(function(x,i){return '<button data-k="'+(i+1)+'" aria-label="'+(i+1)+' '+x[1]+'"><span class="kn">'+(i+1)+'</span><span class="ke">'+emo(x[0])+'</span></button>';}).join('')+'<span></span><button data-k="del" aria-label="امسح آخر صورة">⌫</button><span></span></div>';}
 function picPadBind(n,done){var v='',busy=false;
-  var dots=function(){el('pd').querySelectorAll('i').forEach(function(x,i){x.className=i<v.length?'on':'';x.innerHTML=i<v.length?emo(PICS[+v[i]-1][0]):'';});};
+  var dots=function(){el('pd').querySelectorAll('i').forEach(function(x,i){x.className=i<v.length?'on':'';x.innerHTML=i<v.length?'<b>'+v[i]+'</b>':'';});};
   var press=async function(k){if(busy)return;if(k==='del'){v=v.slice(0,-1);dots();return;}if(v.length>=n)return;v+=k;dots();
     if(v.length===n){busy=true;var ok=await done(v);if(!ok){busy=false;v='';dots();}}};
   document.querySelectorAll('.picpad [data-k]').forEach(function(b){b.onclick=function(){press(b.getAttribute('data-k'));};});
@@ -2443,16 +2449,16 @@ function vStart(){
     h+='<div class="logo-lg">'+LOGO+'</div><h2>أهلًا '+esc(ME.name||'')+'</h2><div class="acts center"><button class="btn primary" id="toT">'+ico('board',22)+' ركن المعلم</button><button class="btn" id="out">تسجيل الخروج</button></div>';
   } else if(!st){
     h+='<div class="logo-lg">'+LOGO+'</div><h2>أَهْلًا بِكَ فِي مُغَامَرَةِ الْقِرَاءَةِ</h2><p class="note">من أنت؟</p><div class="role2">'+
-      '<button class="rolebtn" id="rS"><span class="arch" style="--s:110px">'+emo('🎒')+'</span><b>أَنَا طَالِبٌ</b><span class="note">أدخل بصور صفي وصوري السرية</span></button>'+
+      '<button class="rolebtn" id="rS"><span class="arch" style="--s:110px">'+emo('🎒')+'</span><b>أَنَا طَالِبٌ</b><span class="note">أدخل برقم صفي ورقمي السري</span></button>'+
       '<button class="rolebtn" id="rT"><span class="arch" style="--s:110px">'+emo('🧑‍🏫')+'</span><b>أنا المعلم</b><span class="note">لمتابعة الطلاب وإضافة التحديات</span></button></div>';
   } else if(st==='code'){
-    h+='<div class="panel narrow pinbox"><div class="logo-lg">'+LOGO+'</div><h2 style="margin-top:8px">اخْتَرْ صُوَرَ صَفِّكَ</h2><p class="note">أربع صور يعطيك إياها معلمك.</p>'+picPadHTML(4,'صور الصف')+'<div class="fb" id="cfb" aria-live="polite"></div><div class="acts center"><button class="btn ghost" id="cbk">رجوع</button></div></div>';
+    h+='<div class="panel narrow pinbox"><div class="logo-lg">'+LOGO+'</div><h2 style="margin-top:8px">اكْتُبْ رَقْمَ صَفِّكَ</h2><p class="note">أربعة أرقام يعطيك إياها معلمك.</p>'+picPadHTML(4,'صور الصف')+'<div class="fb" id="cfb" aria-live="polite"></div><div class="acts center"><button class="btn ghost" id="cbk">رجوع</button></div></div>';
   } else if(st==='roster'){
     h+='<div class="logo-lg">'+LOGO+'</div><h2>مَنْ يَقْرَأُ الْآنَ؟</h2><p class="note" id="rcls">'+(S.cname?esc(S.cname):'جارٍ تحميل أسماء الصف…')+'</p><div class="profiles" id="rlist"></div>'+
       '<div class="acts center"><button class="btn ghost" id="cbk2">رمز صف آخر</button><button class="btn ghost" id="toTL">'+ico('lock',20)+' دخول المعلم</button></div>';
   } else if(st==='pin'){
     var s=S.stu||{};
-    h+='<div class="panel narrow pinbox"><span class="arch" style="--s:104px">'+emo(s.avatar||'🦁')+'</span><h2>'+esc(s.name||'')+'</h2><p class="note">اخْتَرْ صُورَتَيْكَ السِّرِّيَّتَيْنِ</p>'+picPadHTML(2,'الصور السرية')+'<div class="fb" id="pfb" aria-live="polite"></div>'+
+    h+='<div class="panel narrow pinbox"><span class="arch" style="--s:104px">'+emo(s.avatar||'🦁')+'</span><h2>'+esc(s.name||'')+'</h2><p class="note">اكْتُبْ رَقْمَكَ السِّرِّيَّ</p>'+picPadHTML(2,'الصور السرية')+'<div class="fb" id="pfb" aria-live="polite"></div>'+
       '<div class="acts center"><button class="btn ghost" id="pbk">لست '+esc(s.name||'')+'</button></div></div>';
   } else if(st==='tlogin'){
     h+='<div class="panel narrow form"><h2>دخول المعلم</h2>'+
@@ -2498,7 +2504,7 @@ function vStart(){
     picPadBind(2,async function(pin){
       el('pfb').innerHTML='<span class="note">جارٍ الدخول…</span>';
       var r=await SB.auth.signInWithPassword({email:sEmail(S.stu.id),password:sPass(S.stu.id,pin)});
-      if(r.error){el('pfb').innerHTML=msgRetry(/rate|many/i.test(r.error.message||'')?'محاولات كثيرة. انتظر قليلًا ثم حاول.':'الصور غير صحيحة، لنحاول مرة أخرى.');try{sndSoft();}catch(e){}return false;}
+      if(r.error){el('pfb').innerHTML=msgRetry(/rate|many/i.test(r.error.message||'')?'محاولات كثيرة. انتظر قليلًا ثم حاول.':'الرقم غير صحيح، لنحاول مرة أخرى.');try{sndSoft();}catch(e){}return false;}
       document.onkeydown=null;await afterLogin(r.data.user);return true;
     });
     el('pbk').onclick=function(){document.onkeydown=null;to({step:'roster',code:S.code,cname:S.cname});};
@@ -2682,13 +2688,13 @@ function accHTML(){
   h+='<div class="panel dpanel"><div class="sec-h"><h3>'+ico('plus')+' صف جديد</h3></div><div class="row" style="flex-wrap:wrap"><label for="ncls" style="font-weight:700">اسم الصف</label><input class="field" id="ncls" autocomplete="off" placeholder="مثال: الصف الثالث – مجموعة أ" style="text-align:start;max-width:420px"><button class="btn primary" id="ncGo">'+ico('plus',20)+' إنشاء الصف</button></div><div class="fb" id="ncFb" aria-live="polite"></div></div>';
   if(c){
     h+='<div class="panel dpanel"><div class="sec-h"><h3>'+ico('users')+' طلاب '+esc(c.name)+' ('+TEACH.sts.length+')</h3><div class="acts" style="margin:0"><button class="btn" id="prC">'+ico('file',20)+' بطاقات الدخول للطباعة</button><button class="btn" id="cpL">'+ico('copy',20)+' نسخ رابط الصف</button></div></div>'+
-      '<p class="note" style="margin-top:0">يدخل الطالب من '+esc(SITE_URL.replace('https://',''))+' بصور الصف '+picsHTML(c.code)+'، ثم يختار اسمه وصورتيه السريتين. أو افتح رابط الصف على جهاز الطالب فيصل إلى قائمة الأسماء مباشرة.</p>'+
+      '<p class="note" style="margin-top:0">يدخل الطالب من '+esc(SITE_URL.replace('https://',''))+' برقم الصف '+picsHTML(c.code)+'، ثم يختار اسمه ويكتب رقمه السري (رقمان). أو افتح رابط الصف على جهاز الطالب فيصل إلى قائمة الأسماء مباشرة.</p>'+
       '<div class="row" style="flex-wrap:wrap"><label for="nst" style="font-weight:700">اسم الطالب</label><input class="field" id="nst" autocomplete="off" style="text-align:start;max-width:300px"><div class="avg small" id="nav">'+
       AVATARS.map(function(x,i){return '<button class="avb" data-nav="'+x.a+'" aria-pressed="'+(i===0?'true':'false')+'" aria-label="شخصية">'+emo(x.a)+'</button>';}).join('')+'</div><button class="btn primary" id="nsGo">'+ico('plus',20)+' إضافة الطالب</button></div><div class="fb" id="nsFb" aria-live="polite"></div>';
     if(TEACH.sts.length){
-      h+='<div class="tw"><table class="t"><thead><tr><th>الطالب</th><th>الصور السرية</th><th>النجوم</th><th>آخر حفظ</th><th></th></tr></thead><tbody>'+
+      h+='<div class="tw"><table class="t"><thead><tr><th>الطالب</th><th>الرقم السري</th><th>النجوم</th><th>آخر حفظ</th><th></th></tr></thead><tbody>'+
         TEACH.sts.map(function(s){var p=byId(s.id);return '<tr><td><span class="av">'+emo(p?p.avatar:s.avatar)+'</span> <b>'+esc(s.name)+'</b></td><td>'+picsHTML(s.pin)+'</td><td>'+(p?totalStars(p):0)+'</td><td>'+(p&&p._upd?fmtWhen(p._upd):'<span class="dash-n">—</span>')+'</td>'+
-          '<td style="white-space:nowrap"><button class="btn ghost sm" data-rp="'+s.id+'">'+ico('redo',18)+' صور جديدة</button> <button class="btn ghost sm" data-ds="'+s.id+'" aria-label="حذف '+esc(s.name)+'">'+ico('trash',18)+'</button></td></tr>';}).join('')+'</tbody></table></div>';
+          '<td style="white-space:nowrap"><button class="btn ghost sm" data-rp="'+s.id+'">'+ico('redo',18)+' رقم جديد</button> <button class="btn ghost sm" data-ds="'+s.id+'" aria-label="حذف '+esc(s.name)+'">'+ico('trash',18)+'</button></td></tr>';}).join('')+'</tbody></table></div>';
     } else h+='<p class="note">لا يوجد طلاب في هذا الصف بعد.</p>';
     h+='<div class="acts" style="margin-top:16px"><button class="btn ghost" id="dcls">'+ico('trash',20)+' حذف هذا الصف</button></div></div>';
   }
@@ -2718,14 +2724,14 @@ function bindAcc(){
     try{
       var d=await fx('add_student',{class_id:TEACH.cls,name:n,avatar:nav});
       await loadStudents();vTeacherCloud();
-      el('nsFb').innerHTML=msgGood('أُضيف '+esc(n)+'. صورتاه السريتان: '+picsHTML(d.pin));
+      el('nsFb').innerHTML=msgGood('أُضيف '+esc(n)+'. رقمه السري: '+picsHTML(d.pin));
       el('nst').focus();
     }catch(x){el('nsGo').disabled=false;el('nsFb').innerHTML=msgRetry('تعذّر إضافة الطالب. حاول مرة أخرى.');}
   };
   el('cpL').onclick=function(){var t=classLink(curClass());try{navigator.clipboard.writeText(t).then(function(){toast('نُسخ رابط الصف: '+t,true);},function(){toast(t);});}catch(e){toast(t);}};
   el('prC').onclick=function(){go({view:'cards'});};
   document.querySelectorAll('[data-rp]').forEach(function(b){b.onclick=async function(){
-    b.disabled=true;try{var d=await fx('reset_pin',{student_id:b.getAttribute('data-rp')});await loadStudents();vTeacherCloud();toast('الصورتان الجديدتان: '+picsText(d.pin),true);}catch(x){b.disabled=false;toast('تعذّر تغيير الصور. حاول مرة أخرى.');}
+    b.disabled=true;try{var d=await fx('reset_pin',{student_id:b.getAttribute('data-rp')});await loadStudents();vTeacherCloud();toast('الرقم السري الجديد: '+picsText(d.pin),true);}catch(x){b.disabled=false;toast('تعذّر تغيير الرقم. حاول مرة أخرى.');}
   };});
   document.querySelectorAll('[data-ds]').forEach(function(b){b.onclick=function(){var p=byId(b.getAttribute('data-ds'));if(p)cloudDelete(p);};});
   el('dcls').onclick=function(){
@@ -2746,7 +2752,7 @@ function vCards(){
   if(!c){el('main').innerHTML='<div class="empty">اختر صفًا أولًا.</div>';return;}
   el('main').innerHTML='<div class="acts noprint" style="margin-bottom:16px"><button class="btn primary" id="doPr">'+ico('file',20)+' طباعة</button><span class="note">قصّ البطاقات وأعطِ كل طالب بطاقته.</span></div><div class="cards">'+
     TEACH.sts.map(function(s){var p=byId(s.id);return '<div class="lcard"><div class="lc-h">'+LOGO+'<b>مغامرة القراءة</b></div><div class="lc-av">'+emo(p?p.avatar:s.avatar)+'</div><div class="lc-n">'+esc(s.name)+'</div>'+
-      '<div class="lc-r"><span>صور الصف</span>'+picsHTML(c.code,'big')+'</div><div class="lc-r"><span>صوري السرية</span>'+picsHTML(s.pin,'big')+'</div><div class="lc-u" dir="ltr">'+esc(SITE_URL.replace('https://',''))+'</div></div>';}).join('')+'</div>';
+      '<div class="lc-r"><span>رقم الصف</span>'+picsHTML(c.code,'big')+'</div><div class="lc-r"><span>رقمي السري</span>'+picsHTML(s.pin,'big')+'</div><div class="lc-u" dir="ltr">'+esc(SITE_URL.replace('https://',''))+'</div></div>';}).join('')+'</div>';
   el('doPr').onclick=function(){window.print();};
 }
 
