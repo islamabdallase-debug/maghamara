@@ -294,6 +294,23 @@ table.t td:first-child{white-space:nowrap}
 table.t td{padding:10px 12px;border-bottom:1px solid var(--surface-2);font-variant-numeric:tabular-nums}
 table.t tr:last-child td{border-bottom:none}
 table.t .bk{font-family:var(--font-read);font-weight:700;font-size:20px}
+table.t.sts th,table.t.sts td{padding-inline:8px}
+.sbtns{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.sbtns .btn{white-space:nowrap;padding-inline:10px}
+@media (max-width:1080px){
+  table.sts,table.sts tbody{display:block}table.sts thead{display:none}
+  table.sts tr{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:14px 0;border-bottom:1px solid var(--border)}
+  table.t.sts td{border:0;padding:0}
+  table.sts td:first-child,table.sts td.sacts{flex:0 0 100%}
+  table.sts td:first-child{min-height:44px;display:flex;align-items:center;gap:6px;padding-inline-end:56px;white-space:normal}
+  table.sts td[data-l]::before{content:attr(data-l) ": ";font-size:15px;color:var(--text-2);font-weight:700}
+  table.sts .sbtns{gap:8px}
+  table.sts .sbtns [data-ds]{position:absolute;top:12px;inset-inline-end:0;min-height:44px}
+}
+@media (max-width:600px){
+  table.sts .sbtns .btn{padding:4px 8px}
+  table.sts .sbtns .smsg{flex:0 0 100%;justify-content:center}
+}
 .mbar{display:flex;align-items:center;gap:10px}
 .mbar i{display:block;height:8px;border-radius:99px;background:var(--surface-2);width:88px;overflow:hidden;position:relative;flex:none}
 .mbar i b{position:absolute;inset-block:0;inset-inline-start:0;background:var(--primary);border-radius:99px}
@@ -2679,6 +2696,24 @@ async function loadStudents(){
 function curClass(){return TEACH.classes.filter(function(c){return c.id===TEACH.cls;})[0]||null;}
 function classLink(c){return SITE_URL+'?k='+c.link_key;}
 function studentLink(x){return SITE_URL+'?s='+x.link_key;}
+/* رسالة ولي الأمر: الاسم ورابط الطالب ورقمه السري */
+function familyMsg(x){return 'السلام عليكم ورحمة الله وبركاته.\nهذا رابط دخول '+x.name+' إلى تطبيق «مغامرة القراءة»:\n'+studentLink(x)+'\nالرقم السري: '+x.pin+'\nافتحوا الرابط، ثم اكتبوا الرقم السري. الرابط خاص، فنرجو عدم مشاركته.';}
+function msgSeen(){try{return JSON.parse(lsGet('mq-msg')||'{}')||{};}catch(e){return {};}}
+function msgBtnHTML(x){var d=msgSeen()[x.id]===x.link_key+'.'+x.pin;
+  return '<button class="btn sm smsg'+(d?' ghost':' primary')+'" data-sm="'+x.id+'">'+ico(d?'check':'copy',18)+(d?' نُسخت الرسالة':' نسخ الرسالة')+'</button>';}
+function copyFamilyMsg(x,b){
+  var t=familyMsg(x);
+  var fail=function(){
+    el('overlay').innerHTML='<div class="ov"><div class="dlg" role="dialog" aria-modal="true" aria-label="رسالة ولي الأمر"><h3>رسالة أسرة '+esc(x.name)+'</h3><p class="note">تعذّر النسخ التلقائي. حدّد النص وانسخه.</p><textarea class="field" id="msgTxt" readonly rows="11" style="width:100%;max-width:none;text-align:start;font-size:18px;padding:12px">'+esc(t)+'</textarea><div class="acts"><button class="btn ghost" id="lkClose">إغلاق</button></div></div></div>';
+    el('msgTxt').focus();el('msgTxt').select();el('lkClose').onclick=function(){el('overlay').innerHTML='';};
+  };
+  var done=function(){
+    var m=msgSeen();m[x.id]=x.link_key+'.'+x.pin;lsSet('mq-msg',JSON.stringify(m));
+    b.classList.remove('primary');b.classList.add('ghost');b.innerHTML=ico('check',18)+' نُسخت الرسالة';
+    toast('نُسخت رسالة '+x.name+'. الصقها في محادثة خاصة مع الأسرة.',true);
+  };
+  try{navigator.clipboard.writeText(t).then(done,fail);}catch(e){fail();}
+}
 function newKey(){var a=new Uint8Array(16);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return (x<16?'0':'')+x.toString(16);}).join('');}
 function qrSvg(t){try{var q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:4,margin:8,scalable:true});}catch(e){return '';}}
 function copyText(t,ok){
@@ -2757,13 +2792,13 @@ function accHTML(){
   h+='<div class="panel dpanel"><div class="sec-h"><h3>'+ico('plus')+' صف جديد</h3></div><div class="row" style="flex-wrap:wrap"><label for="ncls" style="font-weight:700">اسم الصف</label><input class="field" id="ncls" autocomplete="off" placeholder="مثال: الصف الثالث – مجموعة أ" style="text-align:start;max-width:420px"><button class="btn primary" id="ncGo">'+ico('plus',20)+' إنشاء الصف</button></div><div class="fb" id="ncFb" aria-live="polite"></div></div>';
   if(c){
     h+='<div class="panel dpanel"><div class="sec-h"><h3>'+ico('users')+' طلاب '+esc(c.name)+' ('+TEACH.sts.length+')</h3><div class="acts" style="margin:0"><button class="btn" id="prC">'+ico('file',20)+' بطاقات الدخول للطباعة</button><button class="btn" id="cpL">'+ico('lock',20)+' رابط الصف ورمزه</button></div></div>'+
-      '<p class="note" style="margin-top:0">الأسماء لا تظهر إلا لمن معه رابط الصف أو رابط الطالب. على أجهزة المدرسة يُفتح رابط الصف مرة واحدة، ثم يضغط الطالب على اسمه ويكتب رقمه السري (رقمان). وللبيت تُعطى كل أسرة بطاقة طفلها أو رابطه فقط.</p>'+
+      '<p class="note" style="margin-top:0">الأسماء لا تظهر إلا لمن معه رابط الصف أو رابط الطالب. على أجهزة المدرسة يُفتح رابط الصف مرة واحدة، ثم يضغط الطالب على اسمه ويكتب رقمه السري (رقمان). وللبيت تُعطى كل أسرة بطاقة طفلها أو رسالتها فقط: زر «نسخ الرسالة» بجانب اسم الطالب ينسخ اسمه ورابطه ورقمه السري، ثم تُلصق في محادثة خاصة مع أسرته.</p>'+
       '<div class="row" style="flex-wrap:wrap"><label for="nst" style="font-weight:700">اسم الطالب</label><input class="field" id="nst" autocomplete="off" style="text-align:start;max-width:300px"><div class="avg small" id="nav">'+
       AVATARS.map(function(x,i){return '<button class="avb" data-nav="'+x.a+'" aria-pressed="'+(i===0?'true':'false')+'" aria-label="شخصية">'+emo(x.a)+'</button>';}).join('')+'</div><button class="btn primary" id="nsGo">'+ico('plus',20)+' إضافة الطالب</button></div><div class="fb" id="nsFb" aria-live="polite"></div>';
     if(TEACH.sts.length){
-      h+='<div class="tw"><table class="t"><thead><tr><th>الطالب</th><th>الرقم السري</th><th>النجوم</th><th>آخر حفظ</th><th></th></tr></thead><tbody>'+
-        TEACH.sts.map(function(s){var p=byId(s.id);return '<tr><td><span class="av">'+emo(p?p.avatar:s.avatar)+'</span> <b>'+esc(s.name)+'</b></td><td>'+picsHTML(s.pin)+'</td><td>'+(p?totalStars(p):0)+'</td><td>'+(p&&p._upd?fmtWhen(p._upd):'<span class="dash-n">—</span>')+'</td>'+
-          '<td style="white-space:nowrap"><button class="btn ghost sm" data-sl="'+s.id+'">'+ico('copy',18)+' رابط الأسرة</button> <button class="btn ghost sm" data-rp="'+s.id+'">'+ico('redo',18)+' رقم جديد</button> <button class="btn ghost sm" data-ds="'+s.id+'" aria-label="حذف '+esc(s.name)+'">'+ico('trash',18)+'</button></td></tr>';}).join('')+'</tbody></table></div>';
+      h+='<div class="tw"><table class="t sts"><thead><tr><th>الطالب</th><th>الرقم السري</th><th>النجوم</th><th>آخر حفظ</th><th></th></tr></thead><tbody>'+
+        TEACH.sts.map(function(s){var p=byId(s.id);return '<tr><td><span class="av">'+emo(p?p.avatar:s.avatar)+'</span> <b>'+esc(s.name)+'</b></td><td data-l="الرقم السري">'+picsHTML(s.pin)+'</td><td data-l="النجوم">'+(p?totalStars(p):0)+'</td><td data-l="آخر حفظ">'+(p&&p._upd?fmtWhen(p._upd):'<span class="dash-n">—</span>')+'</td>'+
+          '<td class="sacts"><div class="sbtns">'+msgBtnHTML(s)+' <button class="btn ghost sm" data-sl="'+s.id+'">'+ico('copy',18)+' رابط الأسرة</button> <button class="btn ghost sm" data-rp="'+s.id+'">'+ico('redo',18)+' رقم جديد</button> <button class="btn ghost sm" data-ds="'+s.id+'" aria-label="حذف '+esc(s.name)+'">'+ico('trash',18)+'</button></div></td></tr>';}).join('')+'</tbody></table></div>';
     } else h+='<p class="note">لا يوجد طلاب في هذا الصف بعد.</p>';
     h+='<div class="acts" style="margin-top:16px"><button class="btn ghost" id="dcls">'+ico('trash',20)+' حذف هذا الصف</button></div></div>';
   }
@@ -2801,6 +2836,9 @@ function bindAcc(){
   document.querySelectorAll('[data-sl]').forEach(function(b){b.onclick=function(){
     var x=TEACH.sts.filter(function(y){return y.id===b.getAttribute('data-sl');})[0];if(!x)return;
     showLink({title:'رابط أسرة '+x.name,url:studentLink(x),note:'يفتح حساب هذا الطالب وحده، ثم يكتب رقمه السري. يُرسل لأسرته فقط.'});
+  };});
+  document.querySelectorAll('[data-sm]').forEach(function(b){b.onclick=function(){
+    var x=TEACH.sts.filter(function(y){return y.id===b.getAttribute('data-sm');})[0];if(x)copyFamilyMsg(x,b);
   };});
   el('prC').onclick=function(){go({view:'cards'});};
   document.querySelectorAll('[data-rp]').forEach(function(b){b.onclick=async function(){
