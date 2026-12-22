@@ -1380,11 +1380,11 @@ function tsDone(p,id){return !!(p.ustories&&p.ustories[id]);}
 
 /* ---------- المكتبة للطالب ---------- */
 function vLib(){
-  var p=P(),rec=recLevel(p),tab=ROLE==='open'?'app':(S.libTab||'app');
+  var p=P(),rec=recLevel(p),tab=S.libTab||'app';
   topbar('مكتبتي',goHome);
   var h='';
   if(S.flash) h+='<div style="margin-bottom:16px">'+msgGood(S.flash)+'</div>';
-  if(ROLE!=='open') h+='<div class="seg" role="group" aria-label="أقسام المكتبة" style="margin-bottom:20px"><button data-lt="app" aria-pressed="'+(tab==='app'?'true':'false')+'">'+ico('book',20)+' كتب التطبيق</button><button data-lt="t" aria-pressed="'+(tab==='t'?'true':'false')+'">'+ico('heart',20)+' قصص المعلم</button></div>';
+  h+='<div class="seg" role="group" aria-label="أقسام المكتبة" style="margin-bottom:20px"><button data-lt="app" aria-pressed="'+(tab==='app'?'true':'false')+'">'+ico('book',20)+' كتب التطبيق</button><button data-lt="t" aria-pressed="'+(tab==='t'?'true':'false')+'">'+ico('heart',20)+' قصص المعلم</button></div>';
   if(tab==='app'){
     var L=S.libLvl||rec;
     h+='<div class="sec-h" style="flex-wrap:wrap"><div class="seg" role="group" aria-label="مستويات الكتب">'+[1,2,3,4,5].map(function(n){return '<button data-t="'+n+'" aria-pressed="'+(n===L?'true':'false')+'">المستوى '+n+'</button>';}).join('')+'</div>'+
@@ -1435,6 +1435,7 @@ function sprStyle(s){
 }
 function hashStr(t){var h=0;t=String(t);for(var i=0;i<t.length;i++){h=(h*31+t.charCodeAt(i))|0;}return h;}
 function tShelfHTML(){
+  if(OLIB_BAD) return '<div class="empty">'+ico('lock',40)+'<p style="font-weight:700;margin:0">هذه القصص لا تُفتح من هذا الرابط</p><p class="note" style="margin:0">اطلبوا الرابط الجديد من المعلم.</p></div>';
   if(TS_STATE==='off') return '<div class="empty">'+ico('lock',40)+'<p style="font-weight:700;margin:0">قصص المعلم غير متاحة هنا</p><p class="note" style="margin:0">تظهر عند فتح التطبيق من رابطه مع تسجيل الدخول.</p></div>';
   if(TS_STATE==='loading') return '<div class="empty"><p style="margin:0">جارٍ تحميل القصص…</p></div>';
   if(!TSTORIES.length) return TS_STATE==='slow'?'<div class="empty"><p style="margin:0">تعذّر الوصول إلى القصص الآن. تحقق من الاتصال.</p></div>':
@@ -1625,7 +1626,7 @@ function teacherExtraHTML(){
   return '<section class="sec"><div class="sec-h"><h2 style="margin:0">إعدادات التطبيق</h2></div>'+
     '<div class="panel dpanel"><div class="sec-h"><h3>'+ico('vol')+' القراءة الآلية للنصوص</h3><button class="tog" id="vtog" aria-pressed="'+(v?'true':'false')+'">'+(v?'مفتوحة':'مغلقة')+'</button></div>'+
     '<p class="note" style="margin:0">الصوت الآلي يولّده الجهاز، وقد يخطئ في نطق الحركات والتنوين. أبقِه مغلقًا، وأرفق تسجيل صوتك مع قصص المعلم. عند إغلاقه تختفي أزرار السماع ومهمة «استمع». هذا الإعداد خاص بهذا الجهاز.</p></div>'+
-    '<div class="panel dpanel" id="tmanage"><div class="sec-h"><h3>'+ico('heart')+' مكتبة قصص المعلم</h3><span class="note">تظهر للطلاب في «مكتبتي» ثم «قصص المعلم»</span></div><div id="tform"></div><div id="tlist" style="margin-top:20px"></div></div></section>';
+    '<div class="panel dpanel" id="tmanage"><div class="sec-h"><h3>'+ico('heart')+' مكتبة قصص المعلم</h3></div><p class="note" style="margin-top:0">تظهر في «مكتبتي» ثم «قصص المعلم»، للطلاب ولمن يدخل من الرابط المفتوح. وقد يصل هذا الرابط إلى غير أولياء الأمور، فلا ترفع قصصًا فيها صور الطلاب أو أسماؤهم.</p><div id="tform"></div><div id="tlist" style="margin-top:20px"></div></div></section>';
 }
 function bindTeacherExtra(){
   el('vtog').onclick=function(){try{localStorage.setItem('mq-voice',voiceOn()?'0':'1');}catch(e){} if(!voiceOn())stopSpeech(); var y=window.scrollY;vTeacher();window.scrollTo(0,y);};
@@ -2281,7 +2282,7 @@ var OT=null,OCHAIN=Promise.resolve(),ONUM=0;
 function openQ(){try{return JSON.parse(lsGet('mq-open-q')||'{}')||{};}catch(e){return {};}}
 function openQueue(k){var q=openQ();q[k]=Date.now()+'.'+(++ONUM);lsSet('mq-open-q',JSON.stringify(q));clearTimeout(OT);OT=setTimeout(openFlush,2000);}
 function openFlush(){clearTimeout(OT);OCHAIN=OCHAIN.then(openSend).catch(function(){});return OCHAIN;}
-function openStats(p){return {s:totalStars(p),b:doneBooks(p),l:SK.filter(function(x){return (p.stars[x.n]||0)>0;}).length,m:mins(week(p)),w:weakSkills(p).slice(0,6)};}
+function openStats(p){return {s:totalStars(p),b:doneBooks(p)+Object.keys(p.ustories||{}).length,l:SK.filter(function(x){return (p.stars[x.n]||0)>0;}).length,m:mins(week(p)),w:weakSkills(p).slice(0,6)};}
 async function openSend(){
   if(!SB)return;
   var q=openQ(),keys=Object.keys(q),left=false;
@@ -2300,7 +2301,10 @@ function bootOpen(){
   var k=null;try{k=sessionStorage.getItem('mq-open-cur');}catch(e){}
   var p=k&&openDB().by[k];
   if(p){openEnter(norm(p));goHome();}else go({view:'who'});
+  initStories();
+  if(SB)loadOpenLib();
   window.addEventListener('online',openFlush);
+  window.addEventListener('online',function(){if(!BASE_STORIES)initStories();if(SB&&!OLIB_OK&&!OLIB_BAD)loadOpenLib();});
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')openFlush();});
   openFlush();
 }
@@ -2723,19 +2727,44 @@ async function loadTeacherLib(){
     var b=await SB.from('teacher_stories').select('id,data,created_at').order('created_at');
     SMETA={};(a.data||[]).forEach(function(r){SMETA[r.story_id]=r.data||{};});
     TUP=b.data||[];
-    var paths=[];
-    TUP.forEach(function(r){var d=r.data||{};(d.files||[]).concat(d.cover?[d.cover]:[],d.audio?[d.audio]:[]).forEach(function(x){if(x&&!SIGNED[x])paths.push(x);});});
+    var paths=storyPaths(TUP);
     if(paths.length){var s=await SB.storage.from('stories').createSignedUrls(paths,43200);(s.data||[]).forEach(function(x){if(x&&x.signedUrl){SIGNED[x.path]=x.signedUrl;SIGN_T[x.path]=Date.now();}});}
   }catch(e){}
   mergeStories();
 }
+function storyPaths(rows){
+  var paths=[];
+  rows.forEach(function(r){var d=r.data||{};(d.files||[]).concat(d.cover?[d.cover]:[],d.audio?[d.audio]:[]).forEach(function(x){if(x&&!SIGNED[x])paths.push(x);});});
+  return paths;
+}
 function blobUrl(id){return SIGNED[id]||id;}
 var SIGN_T={};
+/* النسخة المفتوحة بلا حسابات: الخادم يعطي روابط مؤقتة لمن معه مفتاح الرابط */
+var OLIB_OK=false,OLIB_BAD=false;
+async function openLib(paths){
+  var r=await SB.functions.invoke('openlib',{body:paths?{k:OKEY,paths:paths}:{k:OKEY}});
+  if(r.error){if(r.error.context&&r.error.context.status===403)OLIB_BAD=true;throw r.error;}
+  return r.data||{};
+}
+async function loadOpenLib(){
+  try{
+    var d=await openLib();
+    SMETA={};(d.meta||[]).forEach(function(r){SMETA[r.story_id]=r.data||{};});
+    TUP=d.up||[];
+    var paths=storyPaths(TUP);
+    for(var i=0;i<paths.length;i+=200) ((await openLib(paths.slice(i,i+200))).urls||[]).forEach(function(x){SIGNED[x.path]=x.url;SIGN_T[x.path]=Date.now();});
+    OLIB_OK=true;
+  }catch(e){}
+  mergeStories();
+  if(OLIB_BAD)refreshStories();
+}
 async function signPath(p){
-  if(SIGNED[p]&&Date.now()-(SIGN_T[p]||0)<10*3600e3)return SIGNED[p];
-  var s=await SB.storage.from('stories').createSignedUrl(p,43200);
-  if(s.error||!s.data)throw s.error||0;
-  SIGNED[p]=s.data.signedUrl;SIGN_T[p]=Date.now();return SIGNED[p];
+  if(SIGNED[p]&&Date.now()-(SIGN_T[p]||0)<(ROLE==='open'?5:10)*3600e3)return SIGNED[p];
+  var u;
+  if(ROLE==='open'){var x=((await openLib([p])).urls||[])[0];u=x&&x.url;}
+  else{var s=await SB.storage.from('stories').createSignedUrl(p,43200);if(s.error)throw s.error;u=s.data&&s.data.signedUrl;}
+  if(!u)throw 0;
+  SIGNED[p]=u;SIGN_T[p]=Date.now();return u;
 }
 function pdfSrc(id){return /^(lib|[0-9a-f-]{36})\/[\w.-]+$/i.test(String(id))?signPath(id):Promise.resolve(blobUrl(id));}
 var DBX_C={
@@ -2821,10 +2850,16 @@ function copyFamilyMsg(x,b){
 }
 /* ---------- قسم المعلم: النسخة المفتوحة وملاحظات الأهل ---------- */
 function openLink(){return SITE_URL+'?o='+ME.open_key;}
-function openMsg(){return 'السلام عليكم ورحمة الله وبركاته.\nهذا رابط منصة «مغامرة القراءة»:\n'+openLink()+'\nيفتح الطالب الرابط، ويكتب اسمه ويختار صفه، ثم يبدأ القراءة. لا يحتاج إلى رقم سري، ويُكتب الاسم نفسه في كل مرة.\nولمتابعة التقدم أو إرسال ملاحظة للمعلم، افتحوا «ركن الأهل» أسفل الصفحة الرئيسية.';}
+function openMsg(){return ['السلام عليكم ورحمة الله وبركاته.',
+  'أولياء الأمور الكرام، نضع بين أيديكم منصة «مغامرة القراءة»، وهي قصص وأنشطة تفاعلية تساعد أبناءكم على زيادة محصولهم اللغوي وتنمية مهارات القراءة والفهم، ومتابعة التدريب في المنزل استكمالًا لما يتعلمونه في المدرسة.',
+  'رابط المنصة:\n'+openLink(),
+  'يفتح الطالب الرابط، ويكتب اسمه ويختار صفه، ثم يبدأ القراءة. لا يحتاج إلى رقم سري، ويُكتب الاسم نفسه في كل مرة.',
+  'دقائق قليلة من القراءة كل يوم تصنع فرقًا كبيرًا. ويمكنكم متابعة التقدم من «ركن الأهل» أسفل الصفحة الرئيسية.',
+  'هذه نسخة تجريبية أولية، ويسعدنا أن ترسلوا إلينا ملاحظاتكم ومقترحاتكم من «ركن الأهل» لنطوّرها بما يفيد أبناءكم.',
+  'شاكرين تعاونكم.'].join('\n\n');}
 function openTeacherHTML(){
   return '<section class="sec"><div class="panel dpanel"><div class="sec-h" style="flex-wrap:wrap"><h3>'+ico('unlock')+' النسخة المفتوحة</h3><div class="acts" style="margin:0"><button class="btn primary" id="opM">'+ico('copy',20)+' نسخ رسالة أولياء الأمور</button><button class="btn" id="opL">'+ico('lock',20)+' الرابط والرمز</button></div></div>'+
-    '<p class="note" style="margin:0">يفتح الطالب الرابط ويكتب اسمه ويختار صفه، بلا قائمة أسماء ولا رقم سري، وتظهر نتيجته هنا. من معه الرابط لا يرى أسماء غيره.</p></div>'+
+    '<p class="note" style="margin:0">يفتح الطالب الرابط ويكتب اسمه ويختار صفه، بلا قائمة أسماء ولا رقم سري، ويقرأ كتب التطبيق وقصص المكتبة، وتظهر نتيجته هنا. من معه الرابط لا يرى أسماء غيره.</p></div>'+
     '<div id="opData"><p class="note">جارٍ التحميل…</p></div></section>';
 }
 function bindOpenTeacher(){
@@ -2835,7 +2870,7 @@ function showOpenLink(){
   showLink({title:'رابط النسخة المفتوحة',url:openLink(),note:'يُفتح الرابط أو يُمسح الرمز، ثم يكتب الطالب اسمه ويختار صفه.',extra:'<button class="btn ghost" id="lkNew">'+ico('redo',20)+' تغيير الرابط</button>'});
   var sure=false;
   el('lkNew').onclick=async function(){
-    if(!sure){sure=true;el('lkFb').innerHTML=msgRetry('سيتوقف الرابط القديم عن إرسال النتائج.','اضغط «تغيير الرابط» مرة أخرى للتأكيد.');return;}
+    if(!sure){sure=true;el('lkFb').innerHTML=msgRetry('سيتوقف الرابط القديم عن إرسال النتائج وفتح قصص المكتبة.','اضغط «تغيير الرابط» مرة أخرى للتأكيد.');return;}
     el('lkNew').disabled=true;var k=newKey();
     var r=await SB.from('teachers').update({open_key:k}).eq('id',ME.id);
     if(r.error){el('lkNew').disabled=false;el('lkFb').innerHTML=msgRetry('تعذّر تغيير الرابط. حاول مرة أخرى.');return;}
@@ -2855,9 +2890,9 @@ async function loadOpenData(){
     (notes.length?notes.map(function(x){return '<div class="nitem"><div class="grow"><b>'+esc(x.name)+'</b> <span class="note">· '+(x.open_id?'الصف '+esc(x.cls)+' (الرابط المفتوح)':esc(x.cls))+' · '+fmtWhen(x.created_at)+'</span><p>'+esc(x.note)+'</p></div><button class="btn ghost sm" data-ndel="'+x.id+'" aria-label="حذف الملاحظة">'+ico('trash',18)+'</button></div>';}).join('')
       :'<p class="note" style="margin:0">لم تصل ملاحظات بعد. يكتبها ولي الأمر من «ركن الأهل».</p>')+'</div>';
   h+='<div class="panel dpanel"><div class="sec-h"><h3>'+ico('chart')+' نتائج طلاب الرابط المفتوح ('+rows.length+')</h3></div>'+
-    (rows.length?'<div class="tw"><table class="t sts opn"><thead><tr><th>الطالب</th><th>الصف</th><th>النجوم</th><th>كتب مكتملة</th><th>مستويات مجتازة</th><th>دقائق الأسبوع</th><th>يحتاج تدريبًا في</th><th>آخر دخول</th><th></th></tr></thead><tbody>'+
+    (rows.length?'<div class="tw"><table class="t sts opn"><thead><tr><th>الطالب</th><th>الصف</th><th>النجوم</th><th>كتب وقصص مكتملة</th><th>مستويات مجتازة</th><th>دقائق الأسبوع</th><th>يحتاج تدريبًا في</th><th>آخر دخول</th><th></th></tr></thead><tbody>'+
       rows.map(function(r){var x=r.stats||{},w=(Array.isArray(x.w)?x.w:[]).map(function(i){return SK[i-1]?SK[i-1].name:'';}).filter(Boolean).join('، ');
-        return '<tr><td><b>'+esc(r.name)+'</b></td><td data-l="الصف">'+(+r.cls||0)+'</td><td data-l="النجوم">'+(+x.s||0)+'</td><td data-l="كتب مكتملة">'+(+x.b||0)+'</td><td data-l="مستويات مجتازة">'+(+x.l||0)+' من 6</td><td data-l="دقائق الأسبوع">'+(+x.m||0)+'</td><td data-l="يحتاج تدريبًا في">'+(w||'<span class="dash-n">—</span>')+'</td><td data-l="آخر دخول">'+fmtWhen(r.updated_at)+'</td>'+
+        return '<tr><td><b>'+esc(r.name)+'</b></td><td data-l="الصف">'+(+r.cls||0)+'</td><td data-l="النجوم">'+(+x.s||0)+'</td><td data-l="كتب وقصص مكتملة">'+(+x.b||0)+'</td><td data-l="مستويات مجتازة">'+(+x.l||0)+' من 6</td><td data-l="دقائق الأسبوع">'+(+x.m||0)+'</td><td data-l="يحتاج تدريبًا في">'+(w||'<span class="dash-n">—</span>')+'</td><td data-l="آخر دخول">'+fmtWhen(r.updated_at)+'</td>'+
           '<td class="sacts"><div class="sbtns"><button class="btn ghost sm sdel" data-odel="'+esc(r.id)+'" aria-label="حذف نتيجة '+esc(r.name)+'">'+ico('trash',18)+'</button></div></td></tr>';}).join('')+'</tbody></table></div>'
       :'<p class="note" style="margin:0">لم يدخل أحد من الرابط المفتوح بعد.</p>')+'</div>';
   box.innerHTML=h;
