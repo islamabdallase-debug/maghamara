@@ -334,6 +334,7 @@ table.t .bk{font-family:var(--font-read);font-weight:700;font-size:20px}
 #bottom{position:sticky;bottom:0;z-index:9}
 .bottom{background:rgba(255,255,255,.95);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--border);padding:12px 20px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:16px;justify-content:space-between}
 .bottom .bb{display:flex;gap:12px}
+@media (max-width:420px){.bottom{flex-wrap:wrap;gap:10px;padding-inline:14px}.bottom .prog{flex-basis:100%;max-width:none}.bottom .bb{flex:1;flex-wrap:wrap;justify-content:flex-end}.bottom>.btn{margin-inline-start:auto}}
 .prog{flex:1;max-width:440px}
 .bar{height:14px;border-radius:99px;background:var(--surface-2);overflow:hidden;position:relative}
 .bar i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--primary);border-radius:99px;transition:width .25s ease-out}
@@ -343,7 +344,7 @@ table.t .bk{font-family:var(--font-read);font-weight:700;font-size:20px}
 .tab:hover{color:var(--primary)}
 .tab[aria-current="page"]{color:var(--primary);background:var(--primary-soft)}
 
-@media (max-width:1100px){.dash{grid-template-columns:1fr}.slist{position:static;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.slist .hd{width:100%;padding-bottom:0}.slist .srow{width:auto;padding-inline:10px 16px}}
+@media (max-width:1100px){.dash{grid-template-columns:minmax(0,1fr)}.slist{position:static;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.slist .hd{width:100%;padding-bottom:0}.slist .srow{width:auto;padding-inline:10px 16px}}
 @media (max-width:860px){.bookhead{grid-template-columns:1fr}.bookhead .bigart{max-width:240px;margin:0 auto}}
 @media (max-width:560px){
   main{padding:16px 14px 32px}
@@ -440,8 +441,8 @@ input[type=search]::-webkit-search-cancel-button{cursor:pointer}
 .tbar{display:flex;flex-direction:column;gap:12px;padding:14px 18px;margin-bottom:18px}
 .tb1{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .tb1 .grow{flex:1}
-.codepill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;background:var(--primary-soft);color:var(--primary-hover);padding:4px 14px;font-size:17px}
-.codepill b{font-family:ui-monospace,Menlo,monospace;font-size:20px;letter-spacing:.12em}
+.qrbox{width:230px;max-width:100%;margin:4px auto 12px}.lc-qr{width:140px;margin:6px auto}.qrbox svg,.lc-qr svg{display:block;width:100%;height:auto}
+.linkfield{max-width:100%;font-size:14px;text-align:left}
 .ttabs{flex-wrap:wrap}
 .ttabs button{display:inline-flex;align-items:center;gap:6px}
 .pin{font-family:ui-monospace,Menlo,monospace;font-size:20px;letter-spacing:.12em}
@@ -497,6 +498,7 @@ input[type=search]::-webkit-search-cancel-button{cursor:pointer}
 <div id="bottom"></div>
 <div id="overlay"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="lib/qrcode.js"></script>
 <script>
 
 /* ========== المحتوى ========== */
@@ -2230,6 +2232,7 @@ function dayName(d){var p=d.split('-');var x=new Date(+p[0],+p[1]-1,+p[2]);retur
 /* ---------- التشغيل ---------- */
 function boot(){
   DB={v:2,profiles:[],cur:null}; ROLE='';
+  takeLink();
   VIEWS.who=vStart; VIEWS.start=vStart; VIEWS.loading=vLoading; VIEWS.teacher=vTeacherCloud; VIEWS.cards=vCards;
   initSB();
   S={view:'loading'}; render();
@@ -2244,11 +2247,20 @@ function boot(){
   window.addEventListener('online',function(){if(PUSH.dirty||EVQ.length)pushNow();});
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&PUSH.dirty)pushNow();});
 }
+/* رابط الدخول السري: ?k= رابط الصف، ?s= رابط الطالب */
+var LINKMEM='';
+function readLink(q){var m=/[?&]([ks])=([0-9a-f]{32})(?![0-9a-f])/i.exec(String(q||''));return m?(m[1].toLowerCase()==='s'?'s:':'c:')+m[2].toLowerCase():'';}
+function keepLink(l){LINKMEM=l;lsSet('mq-link',l);}
+function savedLink(){var m=/^([cs]):([0-9a-f]{32})$/.exec(lsGet('mq-link')||LINKMEM);return m?{t:m[1],k:m[2]}:null;}
+function takeLink(){
+  lsSet('mq-code',null);
+  var l=readLink(location.search);if(!l)return;
+  keepLink(l);
+  try{if(lsGet('mq-link')===l)history.replaceState(null,'',location.pathname);}catch(e){}
+}
 function startState(){
-  var q='';try{var m=/[?&]c=([A-Za-z0-9]{6}|[1-9]{4})(?![0-9A-Za-z])/.exec(location.search);if(m)q=m[1].toUpperCase();}catch(e){}
-  if(q){lsSet('mq-code',q);return {view:'start',step:'roster',code:q};}
-  var last=lsGet('mq-code');
-  return last?{view:'start',step:'roster',code:last}:{view:'start'};
+  var l=savedLink();
+  return l?{view:'start',step:l.t==='s'?'me':'roster',key:l.k}:{view:'start'};
 }
 function vLoading(){topbar('',null,true,true);el('main').innerHTML='<div class="who"><div class="logo-lg">'+LOGO+'</div><p class="note">جارٍ التحميل…</p></div>';}
 
@@ -2452,13 +2464,18 @@ function vStart(){
     h+='<div class="logo-lg">'+LOGO+'</div><h2>أهلًا '+esc(ME.name||'')+'</h2><div class="acts center"><button class="btn primary" id="toT">'+ico('board',22)+' ركن المعلم</button><button class="btn" id="out">تسجيل الخروج</button></div>';
   } else if(!st){
     h+='<div class="logo-lg">'+LOGO+'</div><h2>أَهْلًا بِكَ فِي مُغَامَرَةِ الْقِرَاءَةِ</h2><p class="note">من أنت؟</p><div class="role2">'+
-      '<button class="rolebtn" id="rS"><span class="arch" style="--s:110px">'+emo('🎒')+'</span><b>أَنَا طَالِبٌ</b><span class="note">أدخل برقم صفي ورقمي السري</span></button>'+
+      '<button class="rolebtn" id="rS"><span class="arch" style="--s:110px">'+emo('🎒')+'</span><b>أَنَا طَالِبٌ</b><span class="note">أدخل باسمي ورقمي السري</span></button>'+
       '<button class="rolebtn" id="rT"><span class="arch" style="--s:110px">'+emo('🧑‍🏫')+'</span><b>أنا المعلم</b><span class="note">لمتابعة الطلاب وإضافة التحديات</span></button></div>';
-  } else if(st==='code'){
-    h+='<div class="panel narrow pinbox"><div class="logo-lg">'+LOGO+'</div><h2 style="margin-top:8px">اكْتُبْ رَقْمَ صَفِّكَ</h2><p class="note">أربعة أرقام يعطيك إياها معلمك.</p>'+picPadHTML(4,'صور الصف')+'<div class="fb" id="cfb" aria-live="polite"></div><div class="acts center"><button class="btn ghost" id="cbk">رجوع</button></div></div>';
+  } else if(st==='nolink'){
+    h+='<div class="panel narrow form"><div class="logo-lg">'+LOGO+'</div><h2 style="margin-top:8px;text-align:center">اِفْتَحْ رَابِطَ صَفِّكَ</h2>'+
+      '<p class="note">امسح الرمز المربع في بطاقتك بكاميرا الجهاز، أو افتح الرابط الذي أرسله المعلم. يكفي ذلك مرة واحدة على هذا الجهاز.</p>'+
+      '<label class="flabel" for="lnk">أو الصق الرابط هنا</label><input class="field" id="lnk" dir="ltr" autocomplete="off">'+
+      '<div class="fb" id="lfb" aria-live="polite"></div><div class="acts center"><button class="btn primary" id="lgo">متابعة</button><button class="btn ghost" id="cbk">رجوع</button><button class="btn ghost" id="toTL">'+ico('lock',20)+' دخول المعلم</button></div></div>';
+  } else if(st==='me'){
+    h+='<div class="logo-lg">'+LOGO+'</div><p class="note" id="mfb">جارٍ التحميل…</p><div class="acts center"><button class="btn ghost" id="cbk2">رابط آخر</button><button class="btn ghost" id="toTL">'+ico('lock',20)+' دخول المعلم</button></div>';
   } else if(st==='roster'){
     h+='<div class="logo-lg">'+LOGO+'</div><h2>مَنْ يَقْرَأُ الْآنَ؟</h2><p class="note" id="rcls">'+(S.cname?esc(S.cname):'جارٍ تحميل أسماء الصف…')+'</p><div class="profiles" id="rlist"></div>'+
-      '<div class="acts center"><button class="btn ghost" id="cbk2">رمز صف آخر</button><button class="btn ghost" id="toTL">'+ico('lock',20)+' دخول المعلم</button></div>';
+      '<div class="acts center"><button class="btn ghost" id="cbk2">رابط صف آخر</button><button class="btn ghost" id="toTL">'+ico('lock',20)+' دخول المعلم</button></div>';
   } else if(st==='pin'){
     var s=S.stu||{};
     h+='<div class="panel narrow pinbox"><span class="arch" style="--s:104px">'+emo(s.avatar||'🦁')+'</span><h2>'+esc(s.name||'')+'</h2><p class="note">اكْتُبْ رَقْمَكَ السِّرِّيَّ</p>'+picPadHTML(2,'الصور السرية')+'<div class="fb" id="pfb" aria-live="polite"></div>'+
@@ -2482,25 +2499,41 @@ function vStart(){
   function to(o){go(Object.assign({view:'start'},o));}
   if(el('toT'))el('toT').onclick=function(){go({view:'teacher'});};
   if(el('out'))el('out').onclick=async function(){await signOutAll();to({});};
-  if(el('rS'))el('rS').onclick=function(){to({step:'code',code:lsGet('mq-code')||''});};
+  if(el('rS'))el('rS').onclick=function(){to(savedLink()?startState():{step:'nolink'});};
   if(el('rT'))el('rT').onclick=function(){to({step:'tlogin'});};
-  if(st==='code'){
-    el('cbk').onclick=function(){document.onkeydown=null;to({});};
-    picPadBind(4,async function(v){document.onkeydown=null;to({step:'roster',code:v});return true;});
-  }
-
-  if(st==='roster'){
-    el('cbk2').onclick=function(){lsSet('mq-code',null);to({step:'code'});};
+  if(st==='nolink'){
+    el('cbk').onclick=function(){to(savedLink()?startState():{});};
     el('toTL').onclick=function(){to({step:'tlogin'});};
-    SB.rpc('class_roster',{p_code:S.code}).then(function(r){
+    el('lnk').onkeydown=function(e){if(e.key==='Enter')el('lgo').click();};
+    el('lgo').onclick=function(){
+      var l=readLink(el('lnk').value.trim());
+      if(!l){el('lfb').innerHTML=msgRetry('هذا ليس رابط دخول.','انسخ الرابط كاملًا ثم الصقه.');return;}
+      keepLink(l);to(startState());
+    };
+  }
+  if(st==='me'){
+    el('cbk2').onclick=function(){to({step:'nolink'});};
+    el('toTL').onclick=function(){to({step:'tlogin'});};
+    SB.rpc('student_by_link',{p_key:S.key}).then(function(r){
+      if(S.view!=='start'||S.step!=='me')return;
+      if(r.error){el('mfb').innerHTML=msgRetry('تعذّر الاتصال. تحقق من الإنترنت ثم حاول مرة أخرى.');return;}
+      var x=(r.data||[])[0];
+      if(!x){el('mfb').innerHTML=msgRetry('هذا الرابط لا يعمل.','اطلب من معلمك بطاقة جديدة.');return;}
+      to({step:'pin',key:S.key,stu:x,from:'me'});
+    });
+  }
+  if(st==='roster'){
+    el('cbk2').onclick=function(){to({step:'nolink'});};
+    el('toTL').onclick=function(){to({step:'tlogin'});};
+    SB.rpc('class_by_link',{p_key:S.key}).then(function(r){
       if(S.view!=='start'||S.step!=='roster')return;
       var L=r.data||[];
       if(r.error){el('rcls').innerHTML=msgRetry('تعذّر الاتصال. تحقق من الإنترنت ثم حاول مرة أخرى.');return;}
-      if(!L.length){el('rcls').innerHTML=msgRetry('لا يوجد صف بهذا الرمز.','تأكد من الرمز مع معلمك.');return;}
-      lsSet('mq-code',S.code);S.cname=L[0].class_name;
+      if(!L.length){el('rcls').innerHTML=msgRetry('لا توجد أسماء في هذا الرابط.','اطلب من معلمك رابط صفك.');return;}
+      S.cname=L[0].class_name;
       el('rcls').textContent=L[0].class_name;
       el('rlist').innerHTML=L.map(function(s){return '<button class="prof" data-st="'+s.id+'"><span class="arch" style="--s:116px">'+emo(s.avatar)+'</span><span class="nm">'+esc(s.name)+'</span></button>';}).join('');
-      el('rlist').querySelectorAll('[data-st]').forEach(function(b){b.onclick=function(){var s=L.filter(function(x){return x.id===b.getAttribute('data-st');})[0];to({step:'pin',code:S.code,stu:s,cname:S.cname});};});
+      el('rlist').querySelectorAll('[data-st]').forEach(function(b){b.onclick=function(){var s=L.filter(function(x){return x.id===b.getAttribute('data-st');})[0];to({step:'pin',key:S.key,stu:s,cname:S.cname});};});
     });
   }
   if(st==='pin'){
@@ -2510,7 +2543,7 @@ function vStart(){
       if(r.error){el('pfb').innerHTML=msgRetry(/rate|many/i.test(r.error.message||'')?'محاولات كثيرة. انتظر قليلًا ثم حاول.':'الرقم غير صحيح، لنحاول مرة أخرى.');try{sndSoft();}catch(e){}return false;}
       document.onkeydown=null;await afterLogin(r.data.user);return true;
     });
-    el('pbk').onclick=function(){document.onkeydown=null;to({step:'roster',code:S.code,cname:S.cname});};
+    el('pbk').onclick=function(){document.onkeydown=null;to(S.from==='me'?{step:'nolink'}:{step:'roster',key:S.key,cname:S.cname});};
   } else document.onkeydown=null;
   if(st==='tlogin'){
     el('te').focus();
@@ -2631,7 +2664,7 @@ async function loadStudents(){
   DB={v:2,profiles:[],cur:null};TEACH.sts=[];
   if(!TEACH.cls)return;
   lsSet('mq-tcls',TEACH.cls);
-  var a=await SB.from('students').select('id,name,avatar,pin,class_id').eq('class_id',TEACH.cls).order('name');
+  var a=await SB.from('students').select('id,name,avatar,pin,class_id,link_key').eq('class_id',TEACH.cls).order('name');
   TEACH.sts=a.data||[];
   var ids=TEACH.sts.map(function(s){return s.id;});
   var pr={data:[]};if(ids.length)pr=await SB.from('progress').select('student_id,data,updated_at').in('student_id',ids);
@@ -2640,21 +2673,50 @@ async function loadStudents(){
   if(S.tid&&!byId(S.tid))S.tid=null;
 }
 function curClass(){return TEACH.classes.filter(function(c){return c.id===TEACH.cls;})[0]||null;}
-function classLink(c){return SITE_URL+'?c='+c.code;}
+function classLink(c){return SITE_URL+'?k='+c.link_key;}
+function studentLink(x){return SITE_URL+'?s='+x.link_key;}
+function newKey(){var a=new Uint8Array(16);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return (x<16?'0':'')+x.toString(16);}).join('');}
+function qrSvg(t){try{var q=qrcode(0,'M');q.addData(t);q.make();return q.createSvgTag({cellSize:4,margin:8,scalable:true});}catch(e){return '';}}
+function copyText(t,ok){
+  var fail=function(){var f=el('lkUrl');if(f){f.focus();f.select();}toast('حدّد الرابط وانسخه يدويًا.');};
+  try{navigator.clipboard.writeText(t).then(function(){toast(ok,true);},fail);}catch(e){fail();}
+}
+function showLink(o){
+  el('overlay').innerHTML='<div class="ov"><div class="dlg" role="dialog" aria-modal="true" aria-label="'+esc(o.title)+'" id="dlk"><h3>'+esc(o.title)+'</h3><div class="qrbox">'+qrSvg(o.url)+'</div>'+
+    '<input class="field linkfield" id="lkUrl" dir="ltr" readonly value="'+esc(o.url)+'" aria-label="الرابط"><p class="note">'+o.note+'</p><div class="acts">'+
+    '<button class="btn primary" id="lkCopy">'+ico('copy',20)+' نسخ الرابط</button>'+(o.extra||'')+'<button class="btn ghost" id="lkClose">إغلاق</button></div><div class="fb" id="lkFb" aria-live="polite"></div></div></div>';
+  el('lkCopy').onclick=function(){copyText(o.url,'نُسخ الرابط.');};
+  el('lkClose').onclick=function(){el('overlay').innerHTML='';};
+  el('lkClose').focus();
+}
+function showClassLink(){
+  var c=curClass();if(!c)return;
+  showLink({title:'رابط الصف «'+c.name+'»',url:classLink(c),
+    note:'لأجهزة المدرسة فقط: يُفتح الرابط أو يُمسح الرمز مرة واحدة على كل جهاز، فتظهر أسماء الصف. لا يُرسل للأسر.',
+    extra:'<button class="btn" id="lkHere">استخدم هذا الجهاز للصف</button><button class="btn ghost" id="lkNew">'+ico('redo',20)+' تغيير الرابط</button>'});
+  el('lkHere').onclick=function(){keepLink('c:'+c.link_key);el('lkFb').innerHTML=msgGood('صار هذا الجهاز لطلاب «'+esc(c.name)+'». سجّل الخروج لتظهر أسماؤهم.');};
+  var sure=false;
+  el('lkNew').onclick=async function(){
+    if(!sure){sure=true;el('lkFb').innerHTML=msgRetry('سيتوقف الرابط القديم على كل الأجهزة.','اضغط «تغيير الرابط» مرة أخرى للتأكيد.');return;}
+    el('lkNew').disabled=true;
+    var r=await SB.from('classes').update({link_key:newKey()}).eq('id',c.id);
+    if(r.error){el('lkNew').disabled=false;el('lkFb').innerHTML=msgRetry('تعذّر تغيير الرابط. حاول مرة أخرى.');return;}
+    await loadClasses();showClassLink();toast('تغيّر رابط الصف.',true);
+  };
+}
 function teacherTopHTML(){
   if(ROLE!=='teacher')return '';
   var c=curClass();
   var tabsL=[['rep','chart','تقارير الطلاب'],['ch','target','التحديات'],['acc','users','الطلاب والحسابات'],['lib','book','المكتبة والإعدادات']];
   return '<div class="tbar panel noprint"><div class="tb1">'+
     (TEACH.classes.length?'<label class="flabel" for="clsSel" style="margin:0">الصف</label><select class="lvsel" id="clsSel">'+TEACH.classes.map(function(x){return '<option value="'+x.id+'"'+(x.id===TEACH.cls?' selected':'')+'>'+esc(x.name)+'</option>';}).join('')+'</select>':'<b>لا توجد صفوف بعد</b>')+
-    (c?'<span class="codepill" title="رمز دخول الطلاب">رمز الصف '+picsHTML(c.code)+'</span>':'')+
     '<span class="grow"></span><span class="note">'+esc(ME.name||'')+'</span><button class="btn ghost sm" id="tOut">تسجيل الخروج</button></div>'+
     '<div class="seg ttabs" role="tablist" aria-label="أقسام ركن المعلم">'+tabsL.map(function(t){return '<button role="tab" data-tt="'+t[0]+'" aria-selected="'+(TEACH.tab===t[0]?'true':'false')+'" aria-pressed="'+(TEACH.tab===t[0]?'true':'false')+'">'+ico(t[1],20)+' '+t[2]+'</button>';}).join('')+'</div></div>';
 }
 function bindTeacherTop(){
   if(ROLE!=='teacher')return;
   if(el('clsSel'))el('clsSel').onchange=async function(){TEACH.cls=el('clsSel').value;S.tid=null;TEACH.ch=[];await loadStudents();render();};
-  el('tOut').onclick=async function(){await signOutAll();go({view:'start'});};
+  el('tOut').onclick=async function(){await signOutAll();go(startState());};
   document.querySelectorAll('[data-tt]').forEach(function(b){b.onclick=function(){TEACH.tab=b.getAttribute('data-tt');render();};});
 }
 function noStudentsText(){return ROLE==='teacher'?'أضف طلابك من قسم «الطلاب والحسابات».':'أضف طالبًا من شاشة «من يقرأ الآن؟».';}
@@ -2690,14 +2752,14 @@ function accHTML(){
   var c=curClass(),h='<section class="sec">';
   h+='<div class="panel dpanel"><div class="sec-h"><h3>'+ico('plus')+' صف جديد</h3></div><div class="row" style="flex-wrap:wrap"><label for="ncls" style="font-weight:700">اسم الصف</label><input class="field" id="ncls" autocomplete="off" placeholder="مثال: الصف الثالث – مجموعة أ" style="text-align:start;max-width:420px"><button class="btn primary" id="ncGo">'+ico('plus',20)+' إنشاء الصف</button></div><div class="fb" id="ncFb" aria-live="polite"></div></div>';
   if(c){
-    h+='<div class="panel dpanel"><div class="sec-h"><h3>'+ico('users')+' طلاب '+esc(c.name)+' ('+TEACH.sts.length+')</h3><div class="acts" style="margin:0"><button class="btn" id="prC">'+ico('file',20)+' بطاقات الدخول للطباعة</button><button class="btn" id="cpL">'+ico('copy',20)+' نسخ رابط الصف</button></div></div>'+
-      '<p class="note" style="margin-top:0">يدخل الطالب من '+esc(SITE_URL.replace('https://',''))+' برقم الصف '+picsHTML(c.code)+'، ثم يختار اسمه ويكتب رقمه السري (رقمان). أو افتح رابط الصف على جهاز الطالب فيصل إلى قائمة الأسماء مباشرة.</p>'+
+    h+='<div class="panel dpanel"><div class="sec-h"><h3>'+ico('users')+' طلاب '+esc(c.name)+' ('+TEACH.sts.length+')</h3><div class="acts" style="margin:0"><button class="btn" id="prC">'+ico('file',20)+' بطاقات الدخول للطباعة</button><button class="btn" id="cpL">'+ico('lock',20)+' رابط الصف ورمزه</button></div></div>'+
+      '<p class="note" style="margin-top:0">الأسماء لا تظهر إلا لمن معه رابط الصف أو رابط الطالب. على أجهزة المدرسة يُفتح رابط الصف مرة واحدة، ثم يضغط الطالب على اسمه ويكتب رقمه السري (رقمان). وللبيت تُعطى كل أسرة بطاقة طفلها أو رابطه فقط.</p>'+
       '<div class="row" style="flex-wrap:wrap"><label for="nst" style="font-weight:700">اسم الطالب</label><input class="field" id="nst" autocomplete="off" style="text-align:start;max-width:300px"><div class="avg small" id="nav">'+
       AVATARS.map(function(x,i){return '<button class="avb" data-nav="'+x.a+'" aria-pressed="'+(i===0?'true':'false')+'" aria-label="شخصية">'+emo(x.a)+'</button>';}).join('')+'</div><button class="btn primary" id="nsGo">'+ico('plus',20)+' إضافة الطالب</button></div><div class="fb" id="nsFb" aria-live="polite"></div>';
     if(TEACH.sts.length){
       h+='<div class="tw"><table class="t"><thead><tr><th>الطالب</th><th>الرقم السري</th><th>النجوم</th><th>آخر حفظ</th><th></th></tr></thead><tbody>'+
         TEACH.sts.map(function(s){var p=byId(s.id);return '<tr><td><span class="av">'+emo(p?p.avatar:s.avatar)+'</span> <b>'+esc(s.name)+'</b></td><td>'+picsHTML(s.pin)+'</td><td>'+(p?totalStars(p):0)+'</td><td>'+(p&&p._upd?fmtWhen(p._upd):'<span class="dash-n">—</span>')+'</td>'+
-          '<td style="white-space:nowrap"><button class="btn ghost sm" data-rp="'+s.id+'">'+ico('redo',18)+' رقم جديد</button> <button class="btn ghost sm" data-ds="'+s.id+'" aria-label="حذف '+esc(s.name)+'">'+ico('trash',18)+'</button></td></tr>';}).join('')+'</tbody></table></div>';
+          '<td style="white-space:nowrap"><button class="btn ghost sm" data-sl="'+s.id+'">'+ico('copy',18)+' رابط الأسرة</button> <button class="btn ghost sm" data-rp="'+s.id+'">'+ico('redo',18)+' رقم جديد</button> <button class="btn ghost sm" data-ds="'+s.id+'" aria-label="حذف '+esc(s.name)+'">'+ico('trash',18)+'</button></td></tr>';}).join('')+'</tbody></table></div>';
     } else h+='<p class="note">لا يوجد طلاب في هذا الصف بعد.</p>';
     h+='<div class="acts" style="margin-top:16px"><button class="btn ghost" id="dcls">'+ico('trash',20)+' حذف هذا الصف</button></div></div>';
   }
@@ -2713,7 +2775,7 @@ function bindAcc(){
     el('ncGo').disabled=true;
     for(var i=0;i<4;i++){
       var r=await SB.from('classes').insert({teacher_id:ME.id,name:n.slice(0,60),code:newCode()}).select('*').single();
-      if(!r.error){TEACH.cls=r.data.id;await loadClasses();vTeacherCloud();toast('أُنشئ الصف «'+n+'». رمزه '+picsText(r.data.code),true);return;}
+      if(!r.error){TEACH.cls=r.data.id;await loadClasses();vTeacherCloud();toast('أُنشئ الصف «'+n+'».',true);return;}
       if(!/duplicate|unique/i.test(r.error.message||''))break;
     }
     el('ncGo').disabled=false;el('ncFb').innerHTML=msgRetry('تعذّر إنشاء الصف. حاول مرة أخرى.');
@@ -2731,7 +2793,11 @@ function bindAcc(){
       el('nst').focus();
     }catch(x){el('nsGo').disabled=false;el('nsFb').innerHTML=msgRetry('تعذّر إضافة الطالب. حاول مرة أخرى.');}
   };
-  el('cpL').onclick=function(){var t=classLink(curClass());try{navigator.clipboard.writeText(t).then(function(){toast('نُسخ رابط الصف: '+t,true);},function(){toast(t);});}catch(e){toast(t);}};
+  el('cpL').onclick=showClassLink;
+  document.querySelectorAll('[data-sl]').forEach(function(b){b.onclick=function(){
+    var x=TEACH.sts.filter(function(y){return y.id===b.getAttribute('data-sl');})[0];if(!x)return;
+    showLink({title:'رابط أسرة '+x.name,url:studentLink(x),note:'يفتح حساب هذا الطالب وحده، ثم يكتب رقمه السري. يُرسل لأسرته فقط.'});
+  };});
   el('prC').onclick=function(){go({view:'cards'});};
   document.querySelectorAll('[data-rp]').forEach(function(b){b.onclick=async function(){
     b.disabled=true;try{var d=await fx('reset_pin',{student_id:b.getAttribute('data-rp')});await loadStudents();vTeacherCloud();toast('الرقم السري الجديد: '+picsText(d.pin),true);}catch(x){b.disabled=false;toast('تعذّر تغيير الرقم. حاول مرة أخرى.');}
@@ -2753,9 +2819,11 @@ function vCards(){
   var c=curClass();
   topbar('بطاقات الدخول',function(){TEACH.tab='acc';go({view:'teacher'});},true);
   if(!c){el('main').innerHTML='<div class="empty">اختر صفًا أولًا.</div>';return;}
-  el('main').innerHTML='<div class="acts noprint" style="margin-bottom:16px"><button class="btn primary" id="doPr">'+ico('file',20)+' طباعة</button><span class="note">قصّ البطاقات وأعطِ كل طالب بطاقته.</span></div><div class="cards">'+
-    TEACH.sts.map(function(s){var p=byId(s.id);return '<div class="lcard"><div class="lc-h">'+LOGO+'<b>مغامرة القراءة</b></div><div class="lc-av">'+emo(p?p.avatar:s.avatar)+'</div><div class="lc-n">'+esc(s.name)+'</div>'+
-      '<div class="lc-r"><span>رقم الصف</span>'+picsHTML(c.code,'big')+'</div><div class="lc-r"><span>رقمي السري</span>'+picsHTML(s.pin,'big')+'</div><div class="lc-u" dir="ltr">'+esc(SITE_URL.replace('https://',''))+'</div></div>';}).join('')+'</div>';
+  var head='<div class="lcard"><div class="lc-h">'+LOGO+'<b>مغامرة القراءة</b></div>';
+  el('main').innerHTML='<div class="acts noprint" style="margin-bottom:16px"><button class="btn primary" id="doPr">'+ico('file',20)+' طباعة</button><span class="note">تُقصّ البطاقات ويأخذ كل طالب بطاقته. البطاقة الأولى للصف وتبقى في المدرسة.</span></div><div class="cards">'+
+    head+'<div class="lc-n">'+esc(c.name)+'</div><div class="lc-qr">'+qrSvg(classLink(c))+'</div><div class="lc-u">لأجهزة المدرسة فقط. لا تُرسل للأسر.</div></div>'+
+    TEACH.sts.map(function(s){var p=byId(s.id);return head+'<div class="lc-av">'+emo(p?p.avatar:s.avatar)+'</div><div class="lc-n">'+esc(s.name)+'</div>'+
+      '<div class="lc-qr">'+qrSvg(studentLink(s))+'</div><div class="lc-r"><span>رقمي السري</span>'+picsHTML(s.pin,'big')+'</div><div class="lc-u">امسح الرمز المربع، ثم اكتب رقمك السري</div></div>';}).join('')+'</div>';
   el('doPr').onclick=function(){window.print();};
 }
 
